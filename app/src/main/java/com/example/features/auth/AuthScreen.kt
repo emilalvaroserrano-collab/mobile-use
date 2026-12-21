@@ -26,9 +26,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.ScreenShare
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,7 +46,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -57,14 +56,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.core.auth.attemptAutoSignIn
 import com.example.core.auth.onGoogleSignInClicked
-import com.example.ui.theme.MidnightSlate
-import com.example.ui.theme.NovaCyan
-import com.example.ui.theme.NovaIndigo
-import com.example.ui.theme.NovaMint
+import com.example.ui.theme.NovaAmberGold
+import com.example.ui.theme.NovaOrange
+import com.example.ui.theme.NovaOrangeBright
+import com.example.ui.theme.SpaceGroteskFamily
 import com.example.ui.theme.VoidObsidian
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -94,20 +94,16 @@ fun AuthScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(VoidObsidian, MidnightSlate, VoidObsidian)
-                )
-            )
+            .background(VoidObsidian)
     ) {
         Image(
             painter = painterResource(R.drawable.nova_hero_orb_1797831611659),
             contentDescription = "Nova Live luminous AI orb artwork",
             contentScale = ContentScale.Crop,
-            alpha = 0.72f,
+            alpha = 0.65f,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(480.dp)
+                .height(460.dp)
                 .align(Alignment.TopCenter)
         )
 
@@ -117,8 +113,8 @@ fun AuthScreen(
                 .background(
                     Brush.verticalGradient(
                         0.0f to Color.Transparent,
-                        0.45f to MidnightSlate.copy(alpha = 0.5f),
-                        0.72f to MidnightSlate.copy(alpha = 0.96f),
+                        0.40f to VoidObsidian.copy(alpha = 0.65f),
+                        0.70f to VoidObsidian.copy(alpha = 0.98f),
                         1.0f to VoidObsidian
                     )
                 )
@@ -129,8 +125,8 @@ fun AuthScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 28.dp, vertical = 24.dp)
-                .widthIn(max = 520.dp)
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+                .widthIn(max = 500.dp)
                 .align(Alignment.Center),
             verticalArrangement = Arrangement.Bottom,
             horizontalAlignment = Alignment.CenterHorizontally
@@ -141,11 +137,11 @@ fun AuthScreen(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(
-                        color = NovaCyan.copy(alpha = 0.14f),
+                        color = Color(0xFF26180C),
                         shape = CircleShape,
                         modifier = Modifier.border(
                             1.dp,
-                            NovaCyan.copy(alpha = 0.35f),
+                            NovaOrange.copy(alpha = 0.45f),
                             CircleShape
                         )
                     ) {
@@ -156,61 +152,69 @@ fun AuthScreen(
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = NovaCyan,
+                                tint = NovaOrange,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "GEMINI MULTIMODAL ASSISTANT",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = NovaCyan
+                                text = "GEMINI LIVE 1 · MULTIMODAL ASSISTANT",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 1.sp
+                                ),
+                                color = NovaOrangeBright
                             )
                         }
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Remix Nova Live",
+                            style = MaterialTheme.typography.displayMedium.copy(
+                                fontFamily = SpaceGroteskFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = Color.White,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
 
                     Text(
-                        text = "Nova Live",
-                        style = MaterialTheme.typography.displayLarge,
-                        color = Color.White,
+                        text = "Speak naturally, show your camera, share your screen, and let Nova run real device actions with safety approvals.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF9CA3AF),
                         textAlign = TextAlign.Center
                     )
 
-                    Spacer(Modifier.height(10.dp))
-
-                    Text(
-                        text = "Speak naturally, show your camera, share your screen, search the live web, and run real device actions in one fluid conversation.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color(0xFFCBD5E1),
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(20.dp))
 
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        FeatureBadge(Icons.Rounded.GraphicEq, "Live Voice", NovaCyan)
-                        FeatureBadge(Icons.Rounded.Videocam, "Camera Vision", NovaMint)
-                        FeatureBadge(Icons.Rounded.ScreenShare, "Screen Share", NovaIndigo)
-                        FeatureBadge(Icons.Rounded.Search, "Grounded Search", Color(0xFFFBBF24))
+                        FeatureBadge(Icons.Rounded.GraphicEq, "Live Voice", NovaOrange)
+                        FeatureBadge(Icons.Rounded.Videocam, "Camera Vision", NovaAmberGold)
+                        FeatureBadge(Icons.Rounded.PhoneAndroid, "Mobile Control", NovaOrangeBright)
                     }
 
-                    Spacer(Modifier.height(28.dp))
+                    Spacer(Modifier.height(24.dp))
 
                     errorMessage?.let { msg ->
                         Surface(
-                            color = MaterialTheme.colorScheme.errorContainer,
+                            color = Color(0xFF381416),
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 14.dp)
+                                .border(1.dp, Color(0xFFEF4444).copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                         ) {
                             Text(
                                 text = msg,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                color = Color(0xFFFCA5A5),
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(12.dp),
                                 textAlign = TextAlign.Center
@@ -240,33 +244,34 @@ fun AuthScreen(
                             )
                         },
                         enabled = !isLoading,
-                        shape = RoundedCornerShape(18.dp),
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.White,
-                            contentColor = VoidObsidian
+                            containerColor = NovaOrange,
+                            contentColor = Color.Black
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp)
+                            .height(54.dp)
                             .testTag("google_sign_in_button")
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
                                 strokeWidth = 2.5.dp,
-                                color = VoidObsidian
+                                color = Color.Black
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
+                                imageVector = Icons.Rounded.CheckCircle,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
-                                tint = Color(0xFF0284C7)
+                                tint = Color.Black
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text = "Continue with Google",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = Color.Black
                             )
                         }
                     }
@@ -274,9 +279,9 @@ fun AuthScreen(
                     Spacer(Modifier.height(12.dp))
 
                     Text(
-                        text = "Synced securely to your private cloud workspace.",
+                        text = "Encrypted & synced securely to your private cloud workspace.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF94A3B8)
+                        color = Color(0xFF6B7280)
                     )
                 }
             }
@@ -287,9 +292,9 @@ fun AuthScreen(
 @Composable
 private fun FeatureBadge(icon: ImageVector, label: String, accent: Color) {
     Surface(
-        color = Color(0xFF162138).copy(alpha = 0.85f),
+        color = Color(0xFF141519),
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.border(1.dp, accent.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+        modifier = Modifier.border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -305,7 +310,7 @@ private fun FeatureBadge(icon: ImageVector, label: String, accent: Color) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color(0xFFE2E8F0)
+                color = Color(0xFFE5E7EB)
             )
         }
     }

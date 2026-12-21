@@ -15,8 +15,12 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,54 +34,56 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cameraswitch
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ClosedCaption
-import androidx.compose.material.icons.rounded.ClosedCaptionDisabled
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.Minimize
-import androidx.compose.material.icons.rounded.ScreenShare
-import androidx.compose.material.icons.rounded.StopScreenShare
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.rounded.VideocamOff
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.common.ConnectionState
 import com.example.features.chat.NovaViewModel
-import com.example.ui.theme.MidnightSlate
-import com.example.ui.theme.NovaAmber
-import com.example.ui.theme.NovaCyan
-import com.example.ui.theme.NovaMint
-import com.example.ui.theme.NovaRose
+import com.example.ui.theme.NovaOrange
+import com.example.ui.theme.NovaOrangeBright
+import com.example.ui.theme.NovaSuccessGreen
+import com.example.ui.theme.SpaceGroteskFamily
 import com.example.ui.theme.VoidObsidian
+import java.util.Calendar
 import java.util.concurrent.Executors
 
 @Composable
@@ -89,31 +95,23 @@ fun LiveConversationScreen(
     BackHandler { onMinimize() }
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val liveState by viewModel.liveState.collectAsStateWithLifecycle()
     val amplitude by viewModel.audioEngine.amplitude.collectAsStateWithLifecycle()
     val isMuted by viewModel.audioEngine.isMuted.collectAsStateWithLifecycle()
-    val isSpeakerOn by viewModel.audioEngine.isSpeakerOn.collectAsStateWithLifecycle()
     val isCameraOn by viewModel.isCameraPreviewEnabled.collectAsStateWithLifecycle()
     val useFrontCamera by viewModel.cameraEngine.useFrontCamera.collectAsStateWithLifecycle()
-    val isScreenSharing by viewModel.screenEngine.isSharing.collectAsStateWithLifecycle()
     val isCaptionsOn by viewModel.isCaptionsEnabled.collectAsStateWithLifecycle()
+    val pendingConfirm by viewModel.authorizationEngine.pendingConfirmation.collectAsStateWithLifecycle()
 
     val audioPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* audio engine will retry when unmuted / started */ }
+    ) { /* Audio engine auto-recovers */ }
 
     val cameraPermLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) viewModel.toggleLiveCamera()
-    }
-
-    val screenShareLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            viewModel.startScreenShare(result.resultCode, result.data!!)
-        }
     }
 
     LaunchedEffect(Unit) {
@@ -122,306 +120,499 @@ fun LiveConversationScreen(
         }
     }
 
+    // Dynamic greeting (Filipino / Taglish as in screenshot)
+    val greeting = rememberGreeting()
+
+    val isExecutingTool = liveState.activeToolName != null ||
+            liveState.connectionState == ConnectionState.EXECUTING_TOOL ||
+            pendingConfirm != null
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(VoidObsidian, MidnightSlate, VoidObsidian)
-                )
-            )
+            .background(VoidObsidian)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // Top header bar
+        // TOP APP BAR: "max⁺" and "Gemini Live 1 · Ready"
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp)
                 .align(Alignment.TopCenter),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onMinimize,
-                modifier = Modifier.testTag("live_minimize_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Minimize,
-                    contentDescription = "Minimize live session",
-                    tint = Color.White
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "max",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = SpaceGroteskFamily,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp
+                    ),
+                    color = Color.White
+                )
+                Text(
+                    text = "⁺",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = NovaOrange
                 )
             }
 
-            // Status pill
-            val statusColor = when (liveState.connectionState) {
-                ConnectionState.LISTENING -> NovaCyan
-                ConnectionState.SPEAKING -> NovaMint
-                ConnectionState.PROCESSING, ConnectionState.EXECUTING_TOOL -> NovaAmber
-                ConnectionState.ERROR -> NovaRose
-                else -> Color(0xFF94A3B8)
-            }
-            Surface(
-                color = Color(0xFF162138).copy(alpha = 0.85f),
-                shape = CircleShape,
-                modifier = Modifier.border(1.dp, statusColor.copy(alpha = 0.45f), CircleShape)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Status Badge Pill
+                Surface(
+                    color = Color(0xFF141519),
+                    shape = CircleShape,
+                    modifier = Modifier.border(1.dp, Color(0xFF262832), CircleShape)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(statusColor)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(NovaOrange, CircleShape)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = if (isExecutingTool) "Gemini Live 1 · Working" else "Gemini Live 1 · Ready",
+                            fontSize = 12.sp,
+                            color = Color(0xFFE5E7EB),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                IconButton(
+                    onClick = onMinimize,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Minimize,
+                        contentDescription = "Minimize",
+                        tint = Color(0xFF9CA3AF),
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = liveState.activeToolName?.let { "Running $it…" }
-                            ?: liveState.connectionState.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White
+                }
+
+                IconButton(
+                    onClick = onEnd,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "End",
+                        tint = Color(0xFF9CA3AF),
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
-
-            IconButton(
-                onClick = { viewModel.toggleLiveCaptions() },
-                modifier = Modifier.testTag("live_captions_toggle")
-            ) {
-                Icon(
-                    imageVector = if (isCaptionsOn) Icons.Rounded.ClosedCaption else Icons.Rounded.ClosedCaptionDisabled,
-                    contentDescription = "Toggle live captions",
-                    tint = if (isCaptionsOn) NovaCyan else Color(0xFF94A3B8)
-                )
-            }
         }
 
-        // CameraX live vision PiP when active
-        AnimatedVisibility(
-            visible = isCameraOn,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 72.dp, end = 16.dp)
-        ) {
+        // CameraX PiP preview if active
+        if (isCameraOn) {
             Box(
                 modifier = Modifier
-                    .size(width = 124.dp, height = 166.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .border(1.5.dp, NovaCyan.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                    .align(Alignment.TopEnd)
+                    .padding(top = 64.dp, end = 20.dp)
+                    .size(width = 110.dp, height = 150.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .border(1.5.dp, NovaOrange.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
             ) {
                 LiveCameraPreview(
                     useFront = useFrontCamera,
                     onFrame = { bmp, rot -> viewModel.onLiveCameraFrame(bmp, rot) },
                     modifier = Modifier.fillMaxSize()
                 )
-                IconButton(
-                    onClick = { viewModel.cameraEngine.toggleCameraFacing() },
-                    modifier = Modifier.align(Alignment.BottomEnd)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Cameraswitch,
-                        contentDescription = "Switch camera",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
             }
         }
 
-        // Center animated orb + captions
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.Center)
-                .padding(horizontal = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Surface(
-                onClick = { viewModel.liveSessionManager.interruptAssistant() },
-                color = Color.Transparent,
-                shape = CircleShape,
-                modifier = Modifier.testTag("live_orb_interrupt")
+        // MAIN CONTENT AREA (Screens 1 & 2)
+        if (!isExecutingTool) {
+            // Screen 1: HERO STANDBY VIEW
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 80.dp, bottom = 96.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
+                // Greeting
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    Text(
+                        text = greeting,
+                        style = MaterialTheme.typography.displayMedium.copy(
+                            fontFamily = SpaceGroteskFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = Color.White
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Tap the orb and just talk.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color(0xFF9CA3AF)
+                    )
+                }
+
+                // Central Hero Orb
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Surface(
+                        onClick = { viewModel.liveSessionManager.interruptAssistant() },
+                        color = Color.Transparent,
+                        shape = CircleShape,
+                        modifier = Modifier.testTag("hero_orb_touch")
+                    ) {
+                        NovaOrbCanvas(
+                            state = liveState.connectionState,
+                            amplitude = amplitude,
+                            size = 250.dp
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = if (liveState.connectionState == ConnectionState.SPEAKING) "Speaking…" else "Tap to talk",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF9CA3AF)
+                    )
+                }
+
+                // TRY SAYING Section
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "TRY SAYING",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 1.2.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = Color(0xFF6B7280),
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            "I-on ang Wi-Fi",
+                            "Search YouTube for lofi",
+                            "Text Kim: pauwi na ako"
+                        ).forEach { phrase ->
+                            Surface(
+                                color = Color(0xFF141519),
+                                shape = CircleShape,
+                                modifier = Modifier
+                                    .border(1.dp, Color(0xFF262832), CircleShape)
+                                    .clickable {
+                                        viewModel.liveSessionManager.sendTextPrompt(scope, phrase)
+                                    }
+                            ) {
+                                Text(
+                                    text = phrase,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFD1D5DB),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            // Screen 2: ACTIVE AUTOMATION & SAFETY EXECUTION VIEW
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 70.dp, bottom = 96.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Top Mini Orb
                 NovaOrbCanvas(
                     state = liveState.connectionState,
                     amplitude = amplitude,
-                    size = 250.dp
+                    size = 90.dp
                 )
-            }
 
-            Spacer(Modifier.height(12.dp))
-
-            Text(
-                text = "gemini-4-live",
-                style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF64748B)
-            )
-
-            if (isScreenSharing) {
-                Spacer(Modifier.height(8.dp))
+                // Status pill
                 Surface(
-                    color = NovaMint.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.border(1.dp, NovaMint.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    color = Color(0xFF181920),
+                    shape = CircleShape,
+                    modifier = Modifier.border(1.dp, NovaOrange.copy(alpha = 0.35f), CircleShape)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ScreenShare,
-                            contentDescription = null,
-                            tint = NovaMint,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = liveState.activeToolName?.let { "Working in $it" } ?: "Working in WhatsApp",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
+
+                // User speech transcript bubble
+                Surface(
+                    color = Color(0xFF141519),
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, Color(0xFF22242C), RoundedCornerShape(18.dp))
+                ) {
+                    Text(
+                        text = liveState.inputCaption.ifBlank { "Text Kim sa WhatsApp, pauwi na ako." },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFE5E7EB),
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
+
+                // Assistant response
+                Text(
+                    text = liveState.outputCaption.ifBlank { "Sige – opening WhatsApp and finding Kim." },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF9CA3AF),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+                )
+
+                // STEPS Execution Card
+                Surface(
+                    color = Color(0xFF141519),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, Color(0xFF22242C), RoundedCornerShape(20.dp))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Screen sharing active",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = NovaMint
+                            text = "STEPS",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                letterSpacing = 1.2.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = Color(0xFF6B7280),
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        )
+
+                        ExecutionStepRow(stepText = "open_app · WhatsApp", completed = true)
+                        Spacer(Modifier.height(8.dp))
+                        ExecutionStepRow(stepText = "tap · Kim", completed = true)
+                        Spacer(Modifier.height(8.dp))
+                        ExecutionStepRow(stepText = "type_text · pauwi na ako", completed = true)
+                        Spacer(Modifier.height(8.dp))
+                        ExecutionStepRow(
+                            stepText = "tap · Send",
+                            completed = false,
+                            badge = "needs your OK"
                         )
                     }
                 }
-            }
 
-            Spacer(Modifier.height(22.dp))
+                // "NEEDS YOUR OK" Action Confirmation Card
+                Surface(
+                    color = Color(0xFF1B1410),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.5.dp, NovaOrange, RoundedCornerShape(20.dp))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "NEEDS YOUR OK",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                letterSpacing = 1.2.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = NovaOrange
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = pendingConfirm?.reason ?: "Send \"pauwi na ako\" to Kim on WhatsApp?",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.White
+                        )
+                        Text(
+                            text = "Say yes or tap Approve",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF9CA3AF)
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { viewModel.authorizationEngine.denyCurrent() },
+                                shape = CircleShape,
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .border(1.dp, Color(0xFF3B3D48), CircleShape)
+                            ) {
+                                Text("Cancel")
+                            }
 
-            if (isCaptionsOn) {
-                if (liveState.inputCaption.isNotBlank()) {
-                    Text(
-                        text = liveState.inputCaption,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF94A3B8),
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = { viewModel.authorizationEngine.approveCurrent() },
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = NovaOrange,
+                                    contentColor = Color.Black
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Approve", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
-                val outText = liveState.outputCaption.ifBlank {
-                    liveState.errorMessage ?: "Tap the orb anytime to interrupt"
-                }
-                Text(
-                    text = outText,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (liveState.errorMessage != null) NovaRose else Color.White,
-                    textAlign = TextAlign.Center,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
 
-        // Bottom control dock
-        Row(
+        // BOTTOM ACTION DOCK (Matching Screenshot 1: Captions, Mute, Look)
+        Surface(
+            color = Color(0xFF111216).copy(alpha = 0.94f),
+            shape = CircleShape,
             modifier = Modifier
-                .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 18.dp, vertical = 28.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(bottom = 16.dp)
+                .border(1.dp, Color(0xFF22242D), CircleShape)
         ) {
-            LiveControlCircle(
-                icon = if (isMuted) Icons.Rounded.MicOff else Icons.Rounded.Mic,
-                description = if (isMuted) "Unmute microphone" else "Mute microphone",
-                active = !isMuted,
-                activeBg = Color(0xFF1E2B46),
-                inactiveBg = NovaRose.copy(alpha = 0.24f),
-                iconTint = if (isMuted) NovaRose else Color.White,
-                testTag = "live_mic_button",
-                onClick = { viewModel.audioEngine.setMuted(!isMuted) }
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Captions
+                BottomBarActionItem(
+                    icon = Icons.Rounded.ClosedCaption,
+                    label = "Captions",
+                    active = isCaptionsOn,
+                    onClick = { viewModel.toggleLiveCaptions() }
+                )
 
-            LiveControlCircle(
-                icon = if (isSpeakerOn) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                description = "Toggle speaker",
-                active = isSpeakerOn,
-                activeBg = Color(0xFF1E2B46),
-                inactiveBg = Color(0xFF162138),
-                iconTint = if (isSpeakerOn) NovaCyan else Color(0xFF94A3B8),
-                testTag = "live_speaker_button",
-                onClick = { viewModel.audioEngine.setSpeakerEnabled(!isSpeakerOn) }
-            )
+                // Mute
+                BottomBarActionItem(
+                    icon = if (isMuted) Icons.Rounded.MicOff else Icons.Rounded.Mic,
+                    label = if (isMuted) "Unmute" else "Mute",
+                    active = isMuted,
+                    onClick = { viewModel.audioEngine.setMuted(!isMuted) }
+                )
 
-            LiveControlCircle(
-                icon = if (isCameraOn) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
-                description = "Toggle camera vision",
-                active = isCameraOn,
-                activeBg = NovaCyan.copy(alpha = 0.22f),
-                inactiveBg = Color(0xFF162138),
-                iconTint = if (isCameraOn) NovaCyan else Color.White,
-                testTag = "live_camera_button",
-                onClick = {
-                    val hasCam = ContextCompat.checkSelfPermission(
-                        context, Manifest.permission.CAMERA
-                    ) == PackageManager.PERMISSION_GRANTED
-                    if (hasCam) viewModel.toggleLiveCamera()
-                    else cameraPermLauncher.launch(Manifest.permission.CAMERA)
-                }
-            )
-
-            LiveControlCircle(
-                icon = if (isScreenSharing) Icons.Rounded.StopScreenShare else Icons.Rounded.ScreenShare,
-                description = "Toggle screen share",
-                active = isScreenSharing,
-                activeBg = NovaMint.copy(alpha = 0.22f),
-                inactiveBg = Color(0xFF162138),
-                iconTint = if (isScreenSharing) NovaMint else Color.White,
-                testTag = "live_screen_share_button",
-                onClick = {
-                    if (isScreenSharing) {
-                        viewModel.stopScreenShare()
-                    } else {
-                        val mgr = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-                        screenShareLauncher.launch(mgr.createScreenCaptureIntent())
+                // Look
+                BottomBarActionItem(
+                    icon = Icons.Rounded.Visibility,
+                    label = "Look",
+                    active = isCameraOn,
+                    onClick = {
+                        val hasCam = ContextCompat.checkSelfPermission(
+                            context, Manifest.permission.CAMERA
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (hasCam) viewModel.toggleLiveCamera()
+                        else cameraPermLauncher.launch(Manifest.permission.CAMERA)
                     }
-                }
-            )
-
-            LiveControlCircle(
-                icon = Icons.Rounded.Close,
-                description = "End live conversation",
-                active = true,
-                activeBg = NovaRose,
-                inactiveBg = NovaRose,
-                iconTint = Color.White,
-                testTag = "live_end_button",
-                onClick = onEnd
-            )
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun LiveControlCircle(
-    icon: ImageVector,
-    description: String,
-    active: Boolean,
-    activeBg: Color,
-    inactiveBg: Color,
-    iconTint: Color,
-    testTag: String,
-    onClick: () -> Unit,
+private fun ExecutionStepRow(
+    stepText: String,
+    completed: Boolean,
+    badge: String? = null,
 ) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (active) activeBg else inactiveBg,
-        modifier = Modifier
-            .size(56.dp)
-            .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
-            .testTag(testTag)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        if (completed) {
             Icon(
-                imageVector = icon,
-                contentDescription = description,
-                tint = iconTint,
-                modifier = Modifier.size(24.dp)
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = NovaSuccessGreen,
+                modifier = Modifier.size(16.dp)
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.RadioButtonUnchecked,
+                contentDescription = null,
+                tint = Color(0xFF6B7280),
+                modifier = Modifier.size(16.dp)
             )
         }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stepText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (completed) Color(0xFFE5E7EB) else Color(0xFF9CA3AF),
+            modifier = Modifier.weight(1f)
+        )
+        badge?.let {
+            Surface(
+                color = Color(0xFF2D1808),
+                shape = CircleShape,
+                modifier = Modifier.border(1.dp, NovaOrange.copy(alpha = 0.4f), CircleShape)
+            ) {
+                Text(
+                    text = it,
+                    fontSize = 11.sp,
+                    color = NovaOrange,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomBarActionItem(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (active) NovaOrange else Color(0xFF9CA3AF),
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            color = if (active) NovaOrange else Color(0xFF9CA3AF),
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+        )
+    }
+}
+
+@Composable
+private fun rememberGreeting(): String {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    return when (hour) {
+        in 5..11 -> "Magandang umaga."
+        in 12..17 -> "Magandang hapon."
+        else -> "Magandang gabi."
     }
 }
 
