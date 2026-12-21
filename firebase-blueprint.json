@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user settings and assistant preferences",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Display name" },
+        "email": { "type": "string", "description": "User email address" },
+        "photoUrl": { "type": "string", "description": "Profile avatar URL" },
+        "preferredVoice": { "type": "string", "description": "Preferred Live API voice preset" },
+        "preferredModel": { "type": "string", "description": "Preferred Gemini model ID" },
+        "systemInstruction": { "type": "string", "description": "Custom system instruction" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "DARK", "LIGHT"] },
+        "liveCaptionsEnabled": { "type": "boolean" },
+        "groundingEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "preferredVoice", "preferredModel", "systemInstruction", "themeMode", "liveCaptionsEnabled", "groundingEnabled", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Multimodal conversation thread header",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "lastMessagePreview": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "pinned": { "type": "boolean" },
+        "messageCount": { "type": "integer" },
+        "modelUsed": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "lastMessagePreview", "archived", "pinned", "messageCount", "modelUsed", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a conversation thread",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "model", "tool", "system"] },
+        "text": { "type": "string" },
+        "modality": { "type": "string", "enum": ["TEXT", "AUDIO", "IMAGE", "CAMERA", "SCREEN", "DOCUMENT", "LIVE"] },
+        "modelName": { "type": "string" },
+        "latencyMs": { "type": "integer" },
+        "toolCallName": { "type": "string" },
+        "toolCallArgs": { "type": "string" },
+        "toolCallResult": { "type": "string" },
+        "sources": { "type": "array", "description": "Grounding source items (maps with title and url)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "conversationId", "role", "text", "modality", "createdAt"]
+    },
+    "UserMemory": {
+      "title": "UserMemory",
+      "description": "User-approved long-term persistent memory item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "key": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string", "enum": ["PREFERENCE", "FACT", "CONTEXT", "TASK", "GENERAL"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "key", "content", "category", "createdAt", "updatedAt"]
+    },
+    "NoteItem": {
+      "title": "NoteItem",
+      "description": "Assistant-created or user-saved note",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "content", "createdAt", "updatedAt"]
+    },
+    "ReminderItem": {
+      "title": "ReminderItem",
+      "description": "Assistant-created or user-saved reminder",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "dueTimeText": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "completed", "createdAt", "updatedAt"]
+    },
+    "ToolExecutionLog": {
+      "title": "ToolExecutionLog",
+      "description": "Structured execution audit log for assistant function calls",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "toolName": { "type": "string" },
+        "argumentsText": { "type": "string" },
+        "resultText": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "ERROR", "CANCELLED", "DENIED"] },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "toolName", "argumentsText", "resultText", "status", "durationMs", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and assistant preferences"
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User conversation threads"
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a conversation"
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/UserMemory" },
+      "description": "Persistent user memories"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteItem" },
+      "description": "User notes created manually or via create_note tool"
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderItem" },
+      "description": "User reminders created manually or via create_reminder tool"
+    },
+    "/users/{userId}/tool_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ToolExecutionLog" },
+      "description": "Tool execution logs"
+    }
+  }
+}

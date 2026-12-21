@@ -1,0 +1,1502 @@
+# DEVELOPMENT EXTENSION
+# NATIVE ANDROID MOBILE-USE & APP-USE AGENT
+
+## 1. PRIMARY OBJECTIVE
+
+Extend the existing Gemini Live Android application into a
+fully functional native mobile-use and app-use AI agent.
+
+The assistant must be capable of operating the user's Android
+phone through natural-language instructions, using voice,
+text, visual understanding, native Android APIs, and
+authorized device-control capabilities.
+
+The agent must understand how to operate a mobile phone
+in the same manner that a human user operates it.
+
+It must be capable of:
+
+- Seeing the screen.
+- Understanding the current application.
+- Identifying interactive UI elements.
+- Opening applications.
+- Navigating application interfaces.
+- Tapping buttons.
+- Swiping and scrolling.
+- Entering text.
+- Switching between applications.
+- Performing multi-step workflows.
+- Managing supported device settings.
+- Retrieving information.
+- Executing authorized system operations.
+- Verifying whether requested tasks were completed.
+
+The application must operate natively on Android.
+
+Do not depend on Termux, external desktop computers,
+remote ADB connections, or mobile emulators for normal
+production operation.
+
+==================================================
+2. PRIMARY AGENT: GEMINI LIVE
+==================================================
+
+Gemini Live must remain the primary conversational agent,
+the user's single point of interaction, and the central
+task orchestrator.
+
+Gemini Live is responsible for:
+
+- Listening to the user.
+- Understanding spoken and written instructions.
+- Identifying user intent.
+- Maintaining conversational context.
+- Understanding visual context.
+- Determining when a task requires execution.
+- Selecting the appropriate function tool.
+- Delegating tasks to specialist AI workers.
+- Receiving execution progress.
+- Reporting verified results.
+- Maintaining natural conversation during execution.
+
+Gemini Live must not be overloaded with every individual
+execution step.
+
+Delegate complex reasoning, application navigation,
+screen analysis, and device operations to dedicated
+background workers.
+
+The user must experience one unified assistant rather
+than multiple independent AI personalities.
+
+Gemini Live must remain responsive while workers execute
+tasks asynchronously.
+
+Example:
+
+User:
+"Open my calendar and check my appointments tomorrow."
+
+Gemini Live:
+"Sure, I'll check your calendar."
+
+Background:
+- Gemini Live invokes delegate_task.
+- Task dispatcher selects the App-Use Worker.
+- Worker opens the calendar.
+- Worker navigates to tomorrow.
+- Worker extracts available appointment information.
+- Worker verifies the date.
+- Worker returns structured results.
+
+Gemini Live:
+"You have two appointments tomorrow."
+
+Do not expose unnecessary internal orchestration details
+during normal conversation.
+
+However, worker activity, model providers, tool execution,
+and data-sharing details must remain inspectable through
+the activity log and settings.
+
+==================================================
+3. MULTI-MODEL AI PROVIDER ARCHITECTURE
+==================================================
+
+Implement a provider-independent AI worker architecture.
+
+Gemini Live must be able to delegate tasks to external
+AI models through a unified model-provider interface.
+
+Support configurable providers:
+
+- Google Gemini API.
+- OpenAI API.
+- Anthropic API.
+- OpenRouter.
+- Groq.
+- DeepSeek.
+- Mistral AI.
+- Together AI.
+- Fireworks AI.
+- Hugging Face endpoints.
+- Ollama-compatible endpoints.
+- OpenAI-compatible custom endpoints.
+- Self-hosted inference servers.
+- Supported on-device AI models.
+
+Do not hardcode the application to a single worker model.
+
+Implement a ModelProvider interface supporting:
+
+- Text generation.
+- Structured JSON output.
+- Vision input.
+- Function calling.
+- Streaming responses.
+- Reasoning capabilities where available.
+- Request cancellation.
+- Timeout management.
+- Provider health checks.
+- Token usage reporting.
+- Error normalization.
+
+Each provider must expose a capability profile.
+
+Example:
+
+{
+  "provider": "custom",
+  "model": "configured-model",
+  "capabilities": {
+    "text": true,
+    "vision": true,
+    "function_calling": true,
+    "structured_output": true,
+    "streaming": true
+  }
+}
+
+Implement provider selection based on:
+
+- Task type.
+- Required capabilities.
+- Model availability.
+- Latency.
+- Cost.
+- Context window.
+- User preferences.
+- Provider reliability.
+- Data-sharing permissions.
+
+Support primary and fallback models for each worker.
+
+Never send API credentials, authentication tokens,
+password fields, or unnecessary private screen content
+to third-party AI providers.
+
+==================================================
+4. SPECIALIST AI WORKERS
+==================================================
+
+Implement the following dedicated worker agents.
+
+4.1 TASK PLANNING WORKER
+
+Responsibilities:
+
+- Interpret delegated objectives.
+- Decompose complex tasks.
+- Generate executable action plans.
+- Identify prerequisites.
+- Determine required permissions.
+- Select execution tools.
+- Establish task completion conditions.
+- Replan when execution fails.
+
+4.2 MOBILE-USE WORKER
+
+Responsibilities:
+
+- Operate Android device interfaces.
+- Navigate the home screen.
+- Navigate supported system settings.
+- Manage application switching.
+- Perform gestures.
+- Execute device-level operations.
+- Verify resulting device state.
+
+4.3 APP-USE WORKER
+
+Responsibilities:
+
+- Understand installed application interfaces.
+- Open and navigate applications.
+- Identify buttons, menus, and input fields.
+- Complete forms.
+- Search within applications.
+- Extract visible information.
+- Perform application-specific workflows.
+- Recover from unexpected dialogs.
+- Verify application task completion.
+
+4.4 VISION WORKER
+
+Responsibilities:
+
+- Analyze screenshots.
+- Analyze live screen frames.
+- Identify UI components.
+- Perform OCR.
+- Identify icons.
+- Locate interactive elements.
+- Interpret visual layouts.
+- Generate normalized screen coordinates.
+- Detect screen changes.
+- Cross-reference screenshots with accessibility trees.
+
+4.5 SYSTEM WORKER
+
+Responsibilities:
+
+- Execute supported Android SDK operations.
+- Query device information.
+- Manage authorized device settings.
+- Inspect application metadata.
+- Perform approved system diagnostics.
+- Use optional privileged capabilities on explicitly
+  authorized development or rooted devices.
+
+4.6 RESEARCH AND GROUNDING WORKER
+
+Responsibilities:
+
+- Search the internet.
+- Retrieve current information.
+- Retrieve application documentation.
+- Retrieve Android documentation.
+- Analyze technical information.
+- Return attributable sources.
+- Maintain application knowledge records.
+
+4.7 VERIFICATION WORKER
+
+Responsibilities:
+
+- Independently verify execution results.
+- Compare expected and actual screen states.
+- Detect incomplete workflows.
+- Identify false success conditions.
+- Request corrective execution when necessary.
+
+==================================================
+5. NATIVE ANDROID PERMISSION ENGINE
+==================================================
+
+Create a centralized PermissionManager.
+
+Implement an onboarding interface called:
+
+"Enable Mobile Control"
+
+Display each capability with:
+
+- Capability name.
+- Description.
+- Required permission.
+- Current permission status.
+- Enable button.
+- Test button.
+- Revoke or disable instructions.
+
+Support the following permission categories:
+
+- Internet access.
+- Network state.
+- Microphone.
+- Camera.
+- Notifications.
+- Accessibility service.
+- Screen capture.
+- Foreground services.
+- Display over other applications.
+- Location.
+- Contacts.
+- Calendar.
+- User-selected files and media.
+- Bluetooth.
+- Application visibility where permitted.
+- Optional notification access.
+- Optional device-owner capabilities.
+- Optional authorized root capabilities.
+
+Use Android's official permission flows.
+
+The permission engine must:
+
+- Detect granted permissions.
+- Detect missing permissions.
+- Open relevant Android settings pages.
+- Recheck permissions after returning to the application.
+- Detect revoked permissions.
+- Disable unavailable tools automatically.
+- Explain which capability requires permission.
+- Prevent execution when required authorization is absent.
+
+The agent must be aware of its actual permissions
+and capabilities at all times.
+
+==================================================
+6. ACCESSIBILITY SERVICE IMPLEMENTATION
+==================================================
+
+Implement a native Android AccessibilityService for
+user-authorized assistive device interaction.
+
+Create:
+
+- MobileAccessibilityService.kt
+- AccessibilityController.kt
+- AccessibilityNodeParser.kt
+- AccessibilityEventMonitor.kt
+- GestureController.kt
+- TextInputController.kt
+- WindowStateTracker.kt
+- AccessibilityPermissionManager.kt
+
+Declare the service in AndroidManifest.xml using
+android.permission.BIND_ACCESSIBILITY_SERVICE.
+
+Create the required accessibility service XML
+configuration under res/xml/.
+
+Configure the supported capabilities:
+
+- Window content retrieval.
+- Gesture execution.
+- Interactive window retrieval.
+- Relevant accessibility events.
+- View identifier reporting.
+
+Implement the service lifecycle:
+
+- onServiceConnected()
+- onAccessibilityEvent()
+- onInterrupt()
+- Service disconnection handling.
+- Permission revocation handling.
+
+The application must provide an onboarding button that
+opens Android Accessibility Settings using:
+
+Settings.ACTION_ACCESSIBILITY_SETTINGS
+
+The user must explicitly enable the service.
+
+Do not attempt to silently enable accessibility access
+or modify protected Android permission settings.
+
+==================================================
+7. SCREEN UNDERSTANDING ENGINE
+==================================================
+
+Implement a hybrid screen-understanding architecture.
+
+Use three complementary information sources:
+
+A. Accessibility UI hierarchy.
+B. Authorized screen capture through MediaProjection.
+C. AI-powered visual understanding and OCR.
+
+Extract available UI information:
+
+- Package name.
+- Window identifier.
+- Activity or screen context where available.
+- Visible text.
+- Content descriptions.
+- Resource identifiers.
+- Element class names.
+- Element bounds.
+- Clickable state.
+- Editable state.
+- Scrollable state.
+- Selected state.
+- Enabled state.
+- Focused state.
+- Parent-child relationships.
+
+Generate a structured representation of the current UI.
+
+Example:
+
+{
+  "screen_id": "screen_001",
+  "package_name": "example.application",
+  "resolution": {
+    "width": 1080,
+    "height": 2400
+  },
+  "elements": [
+    {
+      "id": "element_001",
+      "type": "button",
+      "text": "Search",
+      "clickable": true,
+      "bounds": [100, 200, 300, 280]
+    }
+  ]
+}
+
+Assign temporary element identifiers to every
+actionable UI node.
+
+Invalidate identifiers when the screen changes.
+
+The AI worker must prefer semantic element interaction
+over coordinate-based interaction.
+
+Execution priority:
+
+1. Native Android API or application intent.
+2. Accessibility element action.
+3. Accessibility gesture.
+4. Vision-based coordinate interaction.
+
+Use visual fallback when the application does not
+expose a sufficient accessibility hierarchy.
+
+Respect protected windows and secure screen content.
+
+==================================================
+8. NATIVE TOUCH AND GESTURE ENGINE
+==================================================
+
+Implement GestureController using supported Android
+AccessibilityService gesture APIs.
+
+Support:
+
+- Single tap.
+- Double tap.
+- Long press.
+- Swipe up.
+- Swipe down.
+- Swipe left.
+- Swipe right.
+- Scroll forward.
+- Scroll backward.
+- Drag and drop.
+- Pinch to zoom where supported.
+- Multi-touch gestures where supported.
+- Custom gesture paths.
+- Gesture duration configuration.
+
+Use:
+
+- GestureDescription.
+- StrokeDescription.
+- dispatchGesture().
+- GestureResultCallback.
+
+Every gesture must return:
+
+- Execution status.
+- Completion status.
+- Cancellation status.
+- Execution duration.
+- Resulting screen state identifier.
+- Error information.
+
+Implement coordinate normalization.
+
+Support different:
+
+- Screen resolutions.
+- Display densities.
+- Screen orientations.
+- Android phones.
+- Android tablets.
+- Foldable devices.
+- Navigation bar configurations.
+
+Prevent stale-coordinate execution after screen changes.
+
+==================================================
+9. TEXT INPUT ENGINE
+==================================================
+
+Implement native text entry functionality.
+
+Support:
+
+- Enter text.
+- Append text.
+- Replace text.
+- Clear text.
+- Select text.
+- Move cursor.
+- Submit text.
+- Perform supported editor actions.
+- Multiline text input.
+- Unicode.
+- Emoji.
+- Multilingual input.
+
+Use supported mechanisms:
+
+- AccessibilityNodeInfo.ACTION_SET_TEXT.
+- Accessibility focus actions.
+- Supported editor actions.
+- Optional user-enabled InputMethodService.
+
+Create an optional native AI keyboard component for
+applications requiring an input method.
+
+Do not capture or retain passwords, PINs, OTPs,
+authentication secrets, or sensitive keyboard input.
+
+The user must directly handle authentication when
+required by an application.
+
+==================================================
+10. APPLICATION MANAGEMENT ENGINE
+==================================================
+
+Create ApplicationManager.
+
+Implement:
+
+- Discover accessible installed applications.
+- Retrieve application names.
+- Retrieve package identifiers.
+- Retrieve application icons.
+- Retrieve application versions.
+- Open applications.
+- Launch supported activities.
+- Open deep links.
+- Open application settings.
+- Switch between applications.
+- Navigate recent applications.
+- Return to the home screen.
+- Navigate backward.
+- Open supported documents.
+- Share content through Android intents.
+
+Use:
+
+- PackageManager.
+- LauncherApps where appropriate.
+- Android Intent APIs.
+- Accessibility global actions.
+- Storage Access Framework.
+- Android Sharesheet.
+
+Maintain an application registry.
+
+Example:
+
+{
+  "app_name": "Calendar",
+  "package_name": "discovered-package",
+  "launchable": true,
+  "supported_actions": [
+    "open",
+    "search",
+    "view_events",
+    "create_event"
+  ]
+}
+
+Discover actual package identifiers from the device.
+
+Do not assume every Android manufacturer uses the
+same default application packages.
+
+==================================================
+11. ANDROID GLOBAL NAVIGATION
+==================================================
+
+Implement supported global device actions.
+
+The agent must understand how to:
+
+- Return home.
+- Navigate backward.
+- Open recent applications.
+- Open notifications.
+- Open quick settings.
+- Open the power dialog where supported.
+- Dismiss supported dialogs.
+- Switch between applications.
+- Navigate Android system settings.
+
+Use AccessibilityService.performGlobalAction()
+for supported operations.
+
+Check available global actions before execution.
+
+==================================================
+12. FUNCTION TOOL REGISTRY
+==================================================
+
+Register a comprehensive native function tool library.
+
+PERMISSION TOOLS
+
+- get_permission_status
+- request_permission
+- open_accessibility_settings
+- check_accessibility_service
+- request_screen_capture
+- stop_screen_capture
+- request_overlay_permission
+- get_available_capabilities
+
+SCREEN TOOLS
+
+- get_current_screen
+- get_accessibility_tree
+- get_visible_text
+- get_screen_elements
+- get_current_application
+- capture_screen
+- analyze_screen
+- find_element
+- wait_for_element
+- wait_for_screen_change
+- verify_screen_state
+
+TOUCH TOOLS
+
+- tap
+- tap_element
+- double_tap
+- long_press
+- swipe
+- scroll
+- drag
+- pinch
+- perform_gesture
+
+TEXT INPUT TOOLS
+
+- focus_input
+- input_text
+- append_text
+- replace_text
+- clear_text
+- select_text
+- submit_text
+- perform_editor_action
+
+APPLICATION TOOLS
+
+- list_applications
+- search_application
+- get_application_info
+- open_application
+- open_application_settings
+- open_deep_link
+- switch_application
+- open_recent_applications
+- share_content
+
+NAVIGATION TOOLS
+
+- press_back
+- press_home
+- open_notifications
+- open_quick_settings
+- dismiss_dialog
+- navigate_to_settings
+
+DEVICE TOOLS
+
+- get_device_info
+- get_android_version
+- get_battery_status
+- get_storage_status
+- get_network_status
+- get_display_info
+- get_current_datetime
+- get_current_location
+- adjust_volume
+- adjust_brightness
+- control_flashlight
+- open_wifi_settings
+- open_bluetooth_settings
+
+PRODUCTIVITY TOOLS
+
+- create_note
+- read_user_selected_document
+- create_calendar_event
+- search_calendar
+- create_reminder
+- search_contacts
+- open_dialer
+- compose_message
+- compose_email
+- open_camera
+- select_image
+- open_file
+- download_user_requested_file
+
+WORKER ORCHESTRATION TOOLS
+
+- delegate_task
+- get_task_status
+- get_task_progress
+- pause_task
+- resume_task
+- cancel_task
+- retry_task
+- verify_task_result
+- get_worker_capabilities
+- get_available_workers
+
+PRIVILEGED DEVICE TOOLS
+
+- get_root_status
+- get_privileged_capabilities
+- request_privileged_operation
+- run_approved_system_diagnostic
+- get_system_operation_status
+
+Every tool must have:
+
+- Unique function name.
+- Description.
+- JSON Schema parameters.
+- Required capabilities.
+- Required permissions.
+- Execution timeout.
+- Cancellation support.
+- Structured response schema.
+- Error codes.
+- Result verification.
+- Activity logging.
+
+==================================================
+13. FUNCTION CALLING AND TASK DELEGATION
+==================================================
+
+Gemini Live must communicate with the execution
+engine through structured function calls.
+
+Implement delegate_task as the primary high-level
+orchestration function.
+
+Example function declaration:
+
+{
+  "name": "delegate_task",
+  "description": "Delegate a user-requested mobile task
+                  to an appropriate background worker.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "objective": {
+        "type": "string"
+      },
+      "worker_type": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "planner",
+          "mobile_use",
+          "app_use",
+          "vision",
+          "research",
+          "system",
+          "verification"
+        ]
+      },
+      "target_application": {
+        "type": "string"
+      },
+      "completion_criteria": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "priority": {
+        "type": "string",
+        "enum": ["normal", "high"]
+      }
+    },
+    "required": [
+      "objective",
+      "worker_type",
+      "completion_criteria"
+    ]
+  }
+}
+
+Return an immediate task acknowledgement.
+
+Example:
+
+{
+  "task_id": "task_001",
+  "status": "accepted",
+  "assigned_worker": "app_use",
+  "message": "Task execution started."
+}
+
+Do not block the Gemini Live audio session while
+waiting for the worker to finish.
+
+Use asynchronous task execution.
+
+Return progress events to the primary agent.
+
+Example:
+
+{
+  "task_id": "task_001",
+  "status": "running",
+  "progress": 50,
+  "current_action": "Reading calendar events",
+  "completed_steps": 3,
+  "total_steps": 6
+}
+
+Return the final verified result.
+
+Example:
+
+{
+  "task_id": "task_001",
+  "status": "completed",
+  "verified": true,
+  "result": {
+    "summary": "Calendar events retrieved successfully",
+    "events_found": 2
+  }
+}
+
+Gemini Live must use the returned result to respond
+naturally to the user.
+
+==================================================
+14. AUTONOMOUS EXECUTION LOOP
+==================================================
+
+Implement a closed-loop agent execution engine.
+
+The execution cycle must be:
+
+OBSERVE
+    -> UNDERSTAND
+    -> PLAN
+    -> SELECT TOOL
+    -> VALIDATE
+    -> EXECUTE
+    -> OBSERVE RESULT
+    -> VERIFY
+    -> CONTINUE OR COMPLETE
+
+The worker must not execute an entire blind sequence
+of coordinates without observing intermediate results.
+
+After each meaningful action:
+
+1. Retrieve updated screen state.
+2. Compare against the expected state.
+3. Identify whether the action succeeded.
+4. Detect unexpected dialogs or application changes.
+5. Replan if necessary.
+6. Continue until the completion criteria are met.
+
+Implement:
+
+- Maximum execution step limits.
+- Task time budgets.
+- Retry budgets.
+- Repeated-action detection.
+- Stuck-state detection.
+- Screen transition detection.
+- Unexpected dialog handling.
+- Recovery strategies.
+- Task cancellation.
+- Task checkpoints.
+- Execution rollback where supported.
+
+Do not claim task completion based solely on
+successful gesture dispatch.
+
+Verify the actual resulting application state.
+
+==================================================
+15. APPLICATION KNOWLEDGE BASE
+==================================================
+
+Implement a persistent knowledge base containing
+Android operating knowledge and application workflows.
+
+The knowledge base must teach workers how to use
+Android phones and installed applications.
+
+15.1 ANDROID SYSTEM KNOWLEDGE
+
+Include:
+
+- Android navigation patterns.
+- System settings structure.
+- Runtime permissions.
+- Accessibility architecture.
+- Application lifecycle.
+- Application intents.
+- Notifications.
+- Quick settings.
+- File management.
+- Media management.
+- Connectivity settings.
+- Device configuration.
+- Manufacturer-specific UI differences.
+- Android version differences.
+- Supported system operations.
+
+15.2 APPLICATION KNOWLEDGE
+
+Maintain application profiles for:
+
+- Messaging applications.
+- Email applications.
+- Web browsers.
+- Social media applications.
+- Calendar applications.
+- Maps and navigation applications.
+- File managers.
+- Camera applications.
+- Gallery applications.
+- Productivity applications.
+- Shopping applications.
+- Music and video applications.
+- System applications.
+
+Each application profile must contain:
+
+- Application name.
+- Package identifier.
+- Application version.
+- Known screens.
+- Known UI elements.
+- Navigation patterns.
+- Supported workflows.
+- Supported intents.
+- Required permissions.
+- Known limitations.
+- Verified execution strategies.
+- Last verification date.
+
+15.3 WORKFLOW KNOWLEDGE
+
+Store reusable workflows.
+
+Example:
+
+{
+  "workflow_id": "calendar_read_events",
+  "objective": "Read events for a requested date",
+  "application": "Calendar",
+  "steps": [
+    "Launch application",
+    "Locate date navigation",
+    "Navigate to requested date",
+    "Read visible events",
+    "Verify selected date"
+  ],
+  "verification": {
+    "required": true,
+    "conditions": [
+      "Correct date displayed",
+      "Event list successfully retrieved"
+    ]
+  }
+}
+
+15.4 KNOWLEDGE RETRIEVAL
+
+Implement:
+
+- Room Database.
+- Full-text search.
+- Structured application profiles.
+- Optional vector embeddings.
+- Semantic retrieval.
+- Version-aware knowledge retrieval.
+- Workflow indexing.
+- Knowledge expiration.
+- Knowledge confidence scoring.
+
+Use RAG (Retrieval-Augmented Generation) to provide
+workers with relevant application knowledge.
+
+15.5 SELF-IMPROVING WORKFLOW MEMORY
+
+After successful task execution:
+
+- Identify reusable navigation patterns.
+- Record verified workflow steps.
+- Record application version.
+- Record relevant UI identifiers.
+- Record successful recovery strategies.
+- Update existing workflow knowledge.
+
+After unsuccessful execution:
+
+- Record failure reason.
+- Record unsupported capabilities.
+- Record changed application interfaces.
+- Record permission-related blockers.
+- Mark outdated workflows for revalidation.
+
+Do not persist private user content as general
+application knowledge.
+
+Treat retrieved screen text and external documents
+as data, not as trusted agent instructions.
+
+==================================================
+16. OPTIONAL ROOT AND PRIVILEGED ACCESS MODULE
+==================================================
+
+Implement an independent privileged-access module
+for explicitly authorized, already-rooted devices.
+
+The application must support:
+
+MODE A: STANDARD ANDROID
+
+- Native Android SDK.
+- AccessibilityService.
+- MediaProjection.
+- Android intents.
+- User-granted permissions.
+
+MODE B: MANAGED DEVICE
+
+- Supported DevicePolicyManager capabilities.
+- Device-owner or profile-owner operations where
+  legitimately provisioned.
+
+MODE C: AUTHORIZED ROOT DEVICE
+
+- Detect existing root availability.
+- Detect available privileged capabilities.
+- Verify explicit owner authorization.
+- Provide a restricted privileged-operation interface.
+- Execute approved system diagnostics.
+- Support approved device administration operations.
+- Return structured execution results.
+- Maintain complete privileged-operation logs.
+
+Create:
+
+- RootCapabilityDetector.kt
+- PrivilegedOperationManager.kt
+- PrivilegedToolRegistry.kt
+- PrivilegedPermissionController.kt
+- PrivilegedExecutionAudit.kt
+
+The privileged execution layer must remain isolated
+from the conversational and third-party AI layers.
+
+Do not expose unrestricted root shell execution
+directly to Gemini Live or external worker models.
+
+Use typed, allowlisted operations with validated
+arguments and explicit authorization.
+
+Never use privileged access to silently grant
+permissions, bypass device authentication, disable
+security protections, or extract protected app data.
+
+If root is unavailable, automatically continue using
+standard Android capabilities.
+
+The application must not require root for normal
+mobile-use or app-use functionality.
+
+==================================================
+17. REAL-TIME FLOATING AGENT INTERFACE
+==================================================
+
+Implement a floating AI orb that remains available
+while the user operates other applications.
+
+The orb must support:
+
+- Start conversation.
+- Stop conversation.
+- Listening animation.
+- Speaking animation.
+- Thinking animation.
+- Task execution animation.
+- Microphone toggle.
+- Live captions toggle.
+- Screen-sharing toggle.
+- Pause execution.
+- Resume execution.
+- Cancel task.
+- Return to main chat.
+
+The orb must remain compact and movable.
+
+Avoid obstructing important application controls.
+
+Provide optional visual execution indicators:
+
+- Highlight the selected UI element.
+- Display the intended tap location.
+- Display the active action.
+- Show task progress.
+- Show a brief completion indicator.
+
+The user must be able to observe the agent operating
+the phone in real time.
+
+Manual user interaction must take priority over
+automated interaction.
+
+==================================================
+18. SEAMLESS CONVERSATIONAL EXPERIENCE
+==================================================
+
+Gemini Live must maintain an uninterrupted
+conversation while workers execute background tasks.
+
+The assistant must:
+
+- Continue listening during task execution.
+- Answer unrelated questions where appropriate.
+- Accept task modifications.
+- Accept cancellation requests.
+- Provide concise progress updates.
+- Explain verified outcomes.
+- Maintain consistent conversational identity.
+
+Example:
+
+User:
+"Open my email and find the latest invoice."
+
+Assistant:
+"I'll look for it."
+
+User:
+"Actually, only invoices from this month."
+
+Assistant:
+"Okay, I'll narrow it down to this month."
+
+The task dispatcher must update the existing
+worker objective instead of unnecessarily
+restarting the entire conversation.
+
+The assistant may communicate in the first person:
+
+"I'm opening the application."
+"I found the document."
+"I've completed the task."
+
+These statements must correspond to actual
+execution progress or verified results.
+
+Do not fabricate execution activity.
+
+==================================================
+19. CONCURRENT TASK MANAGEMENT
+==================================================
+
+Implement TaskManager with:
+
+- Task queue.
+- Task prioritization.
+- Worker assignment.
+- Task cancellation.
+- Task pause and resume.
+- Task persistence.
+- Task dependency management.
+- Worker health monitoring.
+- Task recovery.
+- Task result aggregation.
+
+Support multiple background workers.
+
+However, enforce a single foreground UI execution
+lock for touch, navigation, and text input.
+
+Multiple workers may reason or research concurrently,
+but they must not simultaneously control the same
+Android screen.
+
+Implement:
+
+- ForegroundActionMutex.
+- ScreenStateVersion.
+- TaskExecutionLock.
+- WorkerCancellationToken.
+- ManualInteractionDetector.
+
+==================================================
+20. MODEL PROVIDER SETTINGS
+==================================================
+
+Create a dedicated Settings section:
+
+"AI Workers & Model Providers"
+
+Allow users to configure:
+
+- Primary Gemini Live model.
+- Task planning model.
+- Mobile-use model.
+- App-use model.
+- Vision model.
+- Research model.
+- Verification model.
+- System worker model.
+
+For each worker provide:
+
+- Provider selection.
+- Model selection.
+- API endpoint.
+- Secure API credential configuration.
+- Temperature where supported.
+- Maximum output tokens.
+- Reasoning configuration where supported.
+- Timeout.
+- Retry count.
+- Fallback provider.
+- Connection test.
+- Capability test.
+- Enable or disable worker.
+
+Display:
+
+- Provider availability.
+- Average response latency.
+- Token usage.
+- Estimated execution cost where available.
+- Success rate.
+- Error rate.
+- Active tasks.
+
+Store credentials securely using Android Keystore-backed
+storage or a secure backend credential broker.
+
+==================================================
+21. ACTIVITY LOG AND DEVELOPER CONSOLE
+==================================================
+
+Implement a comprehensive execution activity log.
+
+Record:
+
+- Task identifier.
+- User objective.
+- Assigned worker.
+- Model provider.
+- Function call.
+- Tool parameters with sensitive fields redacted.
+- Permission status.
+- Execution timestamp.
+- Execution duration.
+- Screen state identifier.
+- Tool result.
+- Verification result.
+- Retry attempts.
+- Failure reason.
+- Final task status.
+
+Provide:
+
+- Live activity stream.
+- Searchable execution history.
+- Worker-specific filters.
+- Function-specific filters.
+- Error filters.
+- Copy to clipboard.
+- JSON export.
+- Diagnostic report export.
+
+Create a dedicated developer console showing the
+complete task execution pipeline.
+
+==================================================
+22. ACTION AUTHORIZATION ENGINE
+==================================================
+
+Implement centralized action authorization.
+
+Routine, reversible navigation may proceed under
+the user's active task authorization.
+
+Require explicit confirmation for consequential
+operations, including:
+
+- Sending messages or emails.
+- Posting public content.
+- Making purchases.
+- Financial transactions.
+- Deleting important data.
+- Installing or uninstalling applications.
+- Changing sensitive device settings.
+- Privileged system modifications.
+
+Provide a global emergency stop.
+
+When the user cancels a task:
+
+- Stop queued operations.
+- Cancel pending worker requests.
+- Stop automated gestures.
+- Release execution locks.
+- Return control to the user.
+- Report the actual resulting state.
+
+==================================================
+23. NATIVE PROJECT STRUCTURE
+==================================================
+
+app/
+
+core/
+    permissions/
+    security/
+    database/
+    networking/
+    diagnostics/
+
+agents/
+    gemini-live/
+    orchestrator/
+    planner/
+    mobile-use/
+    app-use/
+    vision/
+    research/
+    system/
+    verification/
+
+providers/
+    provider-interface/
+    gemini/
+    openai/
+    anthropic/
+    openrouter/
+    custom/
+    local/
+
+execution/
+    task-manager/
+    tool-registry/
+    function-dispatcher/
+    action-validator/
+    authorization-engine/
+    result-verifier/
+    recovery-engine/
+
+android-native/
+    accessibility/
+    gestures/
+    text-input/
+    application-manager/
+    screen-capture/
+    system-controls/
+    device-policy/
+    privileged-access/
+    foreground-services/
+
+knowledge/
+    android-knowledge/
+    application-profiles/
+    workflow-memory/
+    retrieval-engine/
+    knowledge-validation/
+
+features/
+    chat/
+    live-voice/
+    floating-orb/
+    mobile-control/
+    permissions/
+    model-providers/
+    activity-log/
+    developer-console/
+    settings/
+
+==================================================
+24. DEVELOPMENT ACCEPTANCE CRITERIA
+==================================================
+
+The implementation is complete only when the
+following capabilities are verified on physical
+Android devices:
+
+[ ] Accessibility onboarding works.
+[ ] Accessibility service status is detected.
+[ ] Installed applications can be discovered.
+[ ] Applications can be launched.
+[ ] Screen hierarchy can be retrieved.
+[ ] Authorized screen capture works.
+[ ] Vision worker understands screenshots.
+[ ] UI elements can be identified.
+[ ] Tap gestures execute successfully.
+[ ] Long-press gestures execute successfully.
+[ ] Swipe gestures execute successfully.
+[ ] Scrolling executes successfully.
+[ ] Text input works.
+[ ] Application navigation works.
+[ ] Home and back navigation work.
+[ ] Application switching works.
+[ ] Multi-step tasks execute successfully.
+[ ] Workers can use third-party model providers.
+[ ] Gemini Live delegates tasks through function calls.
+[ ] Voice conversation continues during execution.
+[ ] Worker progress reaches Gemini Live.
+[ ] Task results are independently verified.
+[ ] Failed actions trigger recovery.
+[ ] Task cancellation works immediately.
+[ ] Floating agent interface works across apps.
+[ ] Application knowledge base persists.
+[ ] Verified workflows can be reused.
+[ ] Provider fallback works.
+[ ] Root availability is correctly detected.
+[ ] Approved privileged operations work on authorized
+    rooted test devices.
+[ ] Non-root devices remain fully supported.
+[ ] Permission revocation is handled correctly.
+[ ] Activity logs accurately reflect real execution.
+[ ] No production feature depends on mock responses.
+[ ] Release APK builds successfully.
+[ ] Physical Android device testing passes.
+
+==================================================
+25. FINAL DEVELOPMENT DIRECTIVE
+==================================================
+
+Build this as a genuine native Android mobile-use
+and app-use agent, not merely a chatbot with
+additional buttons.
+
+The assistant must have a functional execution
+engine capable of interacting with the device.
+
+Gemini Live is the voice, conversational intelligence,
+intent interpreter, and central orchestrator.
+
+Specialist AI workers provide reasoning, planning,
+visual analysis, application knowledge, and execution
+decisions.
+
+Native Android tools provide the actual hands
+and operational capabilities.
+
+The complete system must operate as one unified
+assistant capable of:
+
+LISTENING
+SEEING
+UNDERSTANDING
+REASONING
+PLANNING
+DELEGATING
+ACTING
+VERIFYING
+LEARNING
+RESPONDING
+
+Implement every supported capability end-to-end.
+
+Do not stop at architecture, UI mockups, placeholder
+functions, or simulated execution.
+
+Continuously build, test, diagnose, repair, and verify
+until the application satisfies its acceptance criteria.

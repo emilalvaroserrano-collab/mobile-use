@@ -1,0 +1,8 @@
+{
+  "name": "Remix Nova Live",
+  "description": "Real-time multimodal AI assistant with live voice, camera vision, screen sharing, grounded search, and native Android actions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
